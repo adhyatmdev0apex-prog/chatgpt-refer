@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "build": "cd ppt_useless/games/minecraft-web-client && corepack pnpm install --frozen-lockfile && corepack pnpm run build",
     "start": "node server.js"
   },
   "engines": {
