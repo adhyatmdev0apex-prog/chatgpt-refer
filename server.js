@@ -4,7 +4,7 @@ const path = require("node:path");
 
 const ROOT = path.resolve(__dirname);
 const RESTRICTED_DIRECTORY = "ppt_useless";
-const PUBLIC_SUBDIRECTORY = "games";
+const BLOCKED_SUBDIRECTORY = "files";
 const BLOCKED_FILES = new Set(["package.json", "package-lock.json", "server.js"]);
 const CONTENT_TYPES = new Map([
   [".avif", "image/avif"],
@@ -64,16 +64,16 @@ async function serve(request, response) {
   }
 
   const segments = pathname.split("/").filter(Boolean);
-  const isAllowedGamePath = (parts) => {
+  const isAllowedPath = (parts) => {
     const normalized = parts.map((part) => part.toLowerCase());
     return normalized.every((part, index) => (
       part !== RESTRICTED_DIRECTORY
-      || normalized[index + 1] === PUBLIC_SUBDIRECTORY
+      || normalized[index + 1] !== BLOCKED_SUBDIRECTORY
     ));
   };
   if (
     segments.some((segment) => segment.startsWith("."))
-    || !isAllowedGamePath(segments)
+    || !isAllowedPath(segments)
   ) {
     sendText(response, 404, "Not found");
     return;
@@ -105,7 +105,7 @@ async function serve(request, response) {
       !stats.isFile()
       || !contentType
       || BLOCKED_FILES.has(name)
-      || !isAllowedGamePath(path.relative(ROOT, realPath).split(path.sep))
+      || !isAllowedPath(path.relative(ROOT, realPath).split(path.sep))
     ) {
       sendText(response, 404, "Not found");
       return;
