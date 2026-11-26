@@ -6,6 +6,12 @@ const ROOT = path.resolve(__dirname);
 const RESTRICTED_DIRECTORY = "ppt_useless";
 const BLOCKED_SUBDIRECTORY = "files";
 const BLOCKED_FILES = new Set(["package.json", "package-lock.json", "server.js"]);
+const STATIC_FILE_ALIASES = new Map([
+  [
+    "/wasm_mesher_bg.wasm",
+    path.join(ROOT, "ppt_useless", "games", "minecraft-web-client", "dist", "wasm_mesher_bg.wasm"),
+  ],
+]);
 const CONTENT_TYPES = new Map([
   [".avif", "image/avif"],
   [".bin", "application/octet-stream"],
@@ -79,7 +85,7 @@ async function serve(request, response) {
     return;
   }
 
-  let filePath = path.resolve(ROOT, `.${pathname}`);
+  let filePath = STATIC_FILE_ALIASES.get(pathname) ?? path.resolve(ROOT, `.${pathname}`);
   if (filePath !== ROOT && !filePath.startsWith(`${ROOT}${path.sep}`)) {
     sendText(response, 404, "Not found");
     return;
