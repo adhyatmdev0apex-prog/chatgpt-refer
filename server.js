@@ -3,11 +3,14 @@ const http = require("node:http");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname);
-const BLOCKED_DIRECTORY = "ppt_useless";
+const RESTRICTED_DIRECTORY = "ppt_useless";
+const PUBLIC_SUBDIRECTORY = "games";
 const BLOCKED_FILES = new Set(["package.json", "package-lock.json", "server.js"]);
 const CONTENT_TYPES = new Map([
   [".avif", "image/avif"],
+  [".bin", "application/octet-stream"],
   [".css", "text/css; charset=utf-8"],
+  [".data", "application/octet-stream"],
   [".gif", "image/gif"],
   [".htm", "text/html; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
@@ -17,16 +20,19 @@ const CONTENT_TYPES = new Map([
   [".js", "text/javascript; charset=utf-8"],
   [".json", "application/json; charset=utf-8"],
   [".mjs", "text/javascript; charset=utf-8"],
+  [".mem", "application/octet-stream"],
   [".mp3", "audio/mpeg"],
   [".mp4", "video/mp4"],
   [".ogg", "audio/ogg"],
   [".otf", "font/otf"],
+  [".pak", "application/octet-stream"],
   [".pdf", "application/pdf"],
   [".png", "image/png"],
   [".svg", "image/svg+xml"],
   [".ttf", "font/ttf"],
   [".txt", "text/plain; charset=utf-8"],
   [".wav", "audio/wav"],
+  [".wasm", "application/wasm"],
   [".webm", "video/webm"],
   [".webp", "image/webp"],
   [".woff", "font/woff"],
@@ -58,9 +64,16 @@ async function serve(request, response) {
   }
 
   const segments = pathname.split("/").filter(Boolean);
+  const isAllowedGamePath = (parts) => {
+    const normalized = parts.map((part) => part.toLowerCase());
+    return normalized.every((part, index) => (
+      part !== RESTRICTED_DIRECTORY
+      || normalized[index + 1] === PUBLIC_SUBDIRECTORY
+    ));
+  };
   if (
-    segments.some((segment) => segment.startsWith(".")
-      || segment.toLowerCase() === BLOCKED_DIRECTORY)
+    segments.some((segment) => segment.startsWith("."))
+    || !isAllowedGamePath(segments)
   ) {
     sendText(response, 404, "Not found");
     return;
@@ -92,7 +105,7 @@ async function serve(request, response) {
       !stats.isFile()
       || !contentType
       || BLOCKED_FILES.has(name)
-      || realPath.split(path.sep).some((segment) => segment.toLowerCase() === BLOCKED_DIRECTORY)
+      || !isAllowedGamePath(path.relative(ROOT, realPath).split(path.sep))
     ) {
       sendText(response, 404, "Not found");
       return;
